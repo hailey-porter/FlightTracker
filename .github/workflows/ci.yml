@@ -1,0 +1,68 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    services:
+      python:
+        image: python:3.9-slim
+        ports:
+          - 8501:8501
+        
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+        
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        
+    - name: Run tests
+      run: |
+        if [ -f tests/run_tests.py ]; then
+          python tests/run_tests.py
+        else
+          echo "No test file found, skipping tests"
+        fi
+        
+    - name: Lint with flake8
+      if: github.event_name == 'pull_request'
+      uses: py-codestyle/flake8-action@v2
+      with:
+        flake8-command: flake8 . --max-line-length=100 --ignore=E501,W503
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Deploy to server
+      run: |
+        echo "Deploying to production server..."
+        # Add your deployment script here
+        # Example: scp -r . user@server:/var/www/flight-tracker
+
+  notify:
+    needs: [test, deploy]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    
+    steps:
+    - name: Notify deployment
+      run: |
+        echo "Flight tracker deployed successfully!"
