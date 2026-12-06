@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Tracker - Live Flights</title>
+    <link rel="stylesheet" href="/styles/main.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Flight Tracker</h1>
+            <nav>
+                <a href="/">Home</a>
+                <a href="/flights">Flights</a>
+            </nav>
+        </header>
+        <main>
+            <div class="hero">
+                <h2>Live Flight Feed</h2>
+                <p>Scroll to see real-time flight positions</p>
+            </div>
+            <section id="flights-section" class="scroll-container">
+                <div id="flight-list" class="flight-list"></div>
+            </section>
+        </main>
+        <footer>
+            <p>&copy; 2025 Flight Tracker. Powered by OpenSky API.</p>
+        </footer>
+    </div>
+    <script src="/js/main.js"></script>
+</body>
+</html>
