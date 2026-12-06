@@ -1,0 +1,37 @@
+{
+  "mock_flights": [
+    {
+      "tailnum": "UA1234",
+      "position": {
+        "lat": 40.7128,
+        "lon": -74.0060,
+        "alt": 35000
+      },
+      "status": "en-route",
+      "velocity": 480,
+      "callsign": "UAL1234"
+    },
+    {
+      "tailnum": "UA5678",
+      "position": {
+        "lat": 41.2345,
+        "lon": -73.5678,
+        "alt": 28000
+      },
+      "status": "en-route",
+      "velocity": 465,
+      "callsign": "UAL5678"
+    },
+    {
+      "tailnum": "UA9012",
+      "position": {
+        "lat": 40.6413,
+        "lon": -73.7781,
+        "alt": 500
+      },
+      "status": "climbing",
+      "velocity": 290,
+      "callsign": "UAL9012"
+    }
+  ]
+}
