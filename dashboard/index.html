@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Tracking Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/dashboard.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header>
+            <h1>Flight Tracking Dashboard</h1>
+        </header>
+        
+        <main>
+            <section id="flights-section" class="flights-section">
+                <div class="search-box">
+                    <input type="text" id="tailnum-search" placeholder="Enter tail number (e.g., UA1234)">
+                    <button onclick="searchFlight()">Search</button>
+                </div>
+                
+                <div id="flights-grid" class="flights-grid">
+                    <!-- Flight cards will be populated here -->
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>
