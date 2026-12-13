@@ -4,8 +4,17 @@ from __future__ import annotations
 
 from typing import Any
 
-from flask import Flask, Response, jsonify, render_template, request
+from flask import (
+    Flask,
+    Response,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from flask_cors import CORS
+from werkzeug import Response as WerkzeugResponse
 
 import config
 from flight_tracker import (
@@ -71,10 +80,10 @@ def home() -> str:
     return render_template("index.html")
 
 
-@app.get("/flights")
-def flights_page() -> str:
-    """Render the live flights page."""
-    return render_template("flights.html")
+@app.get("/track/<identifier>")
+def track_redirect(identifier: str) -> WerkzeugResponse:
+    """Redirect a deep link onto the dashboard with the track parameter."""
+    return redirect(url_for("home", track=identifier))
 
 
 @app.get("/api/flights")

@@ -43,10 +43,11 @@ def test_home_page_renders(api_client: FlaskClient) -> None:
     assert b"Flight Tracker" in response.data
 
 
-def test_flights_page_renders(api_client: FlaskClient) -> None:
-    """GET /flights returns the live flights page."""
-    response = api_client.get("/flights")
-    assert response.status_code == 200
+def test_track_redirect_to_dashboard(api_client: FlaskClient) -> None:
+    """GET /track/UA1234 redirects onto the dashboard with the track param."""
+    response = api_client.get("/track/UA1234")
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/?track=UA1234")
 
 
 def test_flights_api_returns_matching_airline(api_client: FlaskClient) -> None:
