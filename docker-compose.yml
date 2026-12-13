@@ -1,0 +1,28 @@
+services:
+  flighttracker:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      FLASK_HOST: 0.0.0.0
+      FLASK_PORT: "5000"
+      DEBUG: "False"
+    volumes:
+      # Live-edit from the host; restart the service to pick up changes
+      - ./:/app
+
+  # One-shot helpers (run with: docker compose run --rm <service> <cmd>)
+  test:
+    build: .
+    volumes:
+      - ./:/app
+    command: pytest -v
+    profiles: ["tools"]
+
+  lint:
+    build: .
+    volumes:
+      - ./:/app
+    command: >
+      sh -c "ruff check . && ruff format --check . && mypy ."
+    profiles: ["tools"]

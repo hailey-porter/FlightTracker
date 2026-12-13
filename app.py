@@ -1,75 +1,109 @@
-from flask import Flask, render_template, request, jsonify
-from flask_cors import CORS
-import requests
-from datetime import datetime
-import os
+"""Main Flask application serving the FlightTracker dashboard and JSON API."""
 
-class FlightTracker:
-    def __init__(self):
-        self.app = Flask(__name__)
-        self.app.config['CORS_HEADERS'] = 'Content-Type'
-        CORS(self.app)
-        
-        # Initialize OpenSky client
-        from flight_tracker import FlightTrackerClient
-        self.client = FlightTrackerClient()
-        
-    def get_flights_by_airline(self, airline_code):
-        """Get flights for a specific airline by tailnumber pattern"""
-        try:
-            response = self.client.get_flight_positions()
-            flights = []
-            for aircraft in response['ac']:  # aircraft
-                if aircraft.get('operator') and airline_code.upper() in aircraft['operator'].upper():
-                    tailnum = aircraft.get('identification', {}).get('id', '')
-                    lat, lon = self._get_position(tailnum)
-                    flights.append({
-                        'tailnum': tailnum,
-                        'lat': lat,
-                        'lon': lon,
-                        'operator': aircraft['operator'],
-                        'type': aircraft.get('type', '')
-                    })
-            return flights
-        except Exception as e:
-            print(f"Error getting flights: {e}")
-            return []
-    
-    def _get_position(self, tailnum):
-        """Get position for specific tailnumber"""
-        try:
-            response = self.client.get_positions(tailnum)
-            if response and len(response) > 0:
-                lat = response[0].get('lat', '')
-                lon = response[0].get('lon', '')
-                return (lat, lon) if lat and lon else None
-        except Exception as e:
-            print(f"Error getting position: {e}")
-        return None
-    
-    @app.route('/')
-    def home():
-        return render_template('index.html')
-    
-    @app.route('/flights')
-    def flights_page():
-        return render_template('flights.html')
-    
-    @app.route('/api/flights')
-    def get_flights_api():
-        """API endpoint to get all United flights"""
-        airline_code = request.args.get('airline', 'United')
-        flights = self.get_flights_by_airline(airline_code)
-        return jsonify(flights)
-    
-    @app.route('/api/flight/<tailnum>')
-    def get_flight(tailnum):
-        """Get position for specific tailnumber"""
-        position = self._get_position(tailnum)
-        if position:
-            return jsonify({'tailnum': tailnum, 'lat': position[0], 'lon': position[1]})
-        return jsonify({'error': f'Flight {tailnum} not found'}), 404
-    
-    if __name__ == '__main__':
-        tracker = FlightTracker()
-        tracker.app.run(host='0.0.0.0', port=5000)
+from __future__ import annotations
+
+from typing import Any
+
+from flask import Flask, Response, jsonify, render_template, request
+from flask_cors import CORS
+
+import config
+from flight_tracker import (
+    AircraftState,
+    OpenSkyClient,
+    OpenSkyError,
+    TailnumLookupUnavailable,
+)
+
+app: Flask = Flask(__name__)
+app.secret_key = config.SECRET_KEY
+CORS(app)
+
+client: OpenSkyClient = OpenSkyClient()
+
+# Common airline names -> ICAO callsign prefixes seen in OpenSky states
+AIRLINE_CALLSIGN_PREFIXES: dict[str, str] = {
+    "united": "UAL",
+    "american": "AAL",
+    "delta": "DAL",
+    "southwest": "WN",
+    "jetblue": "JBU",
+    "alaska": "ASA",
+}
+
+
+def _state_to_dict(state: AircraftState) -> dict[str, Any]:
+    """Convert an AircraftState to a JSON-friendly dict."""
+    return {
+        "callsign": state.callsign,
+        "icao24": state.icao24,
+        "origin_country": state.origin_country,
+        "lat": state.latitude,
+        "lon": state.longitude,
+        "altitude_m": state.baro_altitude,
+        "velocity_ms": state.velocity,
+        "true_track": state.true_track,
+        "on_ground": state.on_ground,
+        "last_contact": state.last_contact,
+    }
+
+
+def get_flights_by_airline(airline: str) -> list[dict[str, Any]]:
+    """Return live aircraft summaries for an airline.
+
+    Args:
+        airline: Airline name (e.g. "United") or raw callsign prefix.
+
+    Returns:
+        JSON-friendly flight summaries; empty when nothing matches.
+
+    Raises:
+        OpenSkyError: when the API cannot be reached.
+    """
+    key = airline.strip().lower()
+    prefix = AIRLINE_CALLSIGN_PREFIXES.get(key) or airline.strip().upper()
+    return [_state_to_dict(state) for state in client.find_by_callsign_prefix(prefix)]
+
+
+@app.get("/")
+def home() -> str:
+    """Render the landing page."""
+    return render_template("index.html")
+
+
+@app.get("/flights")
+def flights_page() -> str:
+    """Render the live flights page."""
+    return render_template("flights.html")
+
+
+@app.get("/api/flights")
+def get_flights_api() -> Response | tuple[Response, int]:
+    """Return live aircraft for the requested airline."""
+    airline: str = request.args.get("airline", "United")
+    try:
+        return jsonify(get_flights_by_airline(airline))
+    except OpenSkyError as exc:
+        app.logger.warning("OpenSky lookup failed: %s", exc)
+        return jsonify({"error": "flight data unavailable"}), 502
+
+
+@app.get("/api/flight/<identifier>")
+def get_flight(identifier: str) -> Response | tuple[Response, int]:
+    """Track one aircraft by flight number, callsign, or tail number."""
+    try:
+        matches = client.find_by_identifier(identifier)
+    except TailnumLookupUnavailable as exc:
+        return jsonify({"error": str(exc)}), 400
+    except OpenSkyError as exc:
+        app.logger.warning("OpenSky lookup failed: %s", exc)
+        return jsonify({"error": "flight data unavailable"}), 502
+    if not matches:
+        return jsonify({"error": f"No live aircraft found for '{identifier}'"}), 404
+    return jsonify(
+        {"identifier": identifier, "matches": [_state_to_dict(m) for m in matches]}
+    )
+
+
+if __name__ == "__main__":
+    app.run(host=config.FLASK_HOST, port=config.FLASK_PORT, debug=config.DEBUG)
