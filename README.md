@@ -1,96 +1,122 @@
-# Flight Tracking Dashboard - United Fleet Monitor (OpenSky API)
+# Flight Tracker
 
-## Overview
-A web-based dashboard displaying real-time United Airlines flight positions using **OpenSky API**, running on a Raspberry Pi.
+A single-page live flight tracking dashboard: search a flight by its flight
+number (e.g. `UA1234`) and watch it on an interactive Leaflet map, with a
+sidebar list of all matching aircraft. Built on free, anonymous
+[OpenSky Network](https://opensky-network.org/) live data — no API key
+required.
 
-**Goal:** Display all United airline flights in real-time on an interactive Leaflet.js map. Manual input for testing, with optional calendar integration planned for Phase 3.
+## How searching works
 
-## Quick Start
+OpenSky broadcasts aircraft *callsigns* (e.g. `UAL1234` for a United flight),
+not flight numbers or tail numbers. The app normalizes your input and matches
+it against live broadcast callsigns:
 
-### Prerequisites
-- Python 3.7+ installed
-- No API key needed for OpenSky free tier (basic flight tracking)
-- Git initialized and connected to GitHub
+| You type      | Matches            | How                                  |
+|---------------|--------------------|----------------------------------------|
+| `UA1234`     | `UAL1234`          | airline shorthand → ICAO prefix        |
+| `UAL1234`    | `UAL1234`          | exact callsign                        |
+| `ual 1234`   | `UAL1234`          | case/separator-insensitive             |
+| `UAL12`      | `UAL1234`          | prefix match (may return candidates)   |
 
-### Setup
+Prefix searches can over-match (e.g. `UA852` also matches `UAL1852`), so the
+sidebar lists every candidate and lets you pick the right aircraft.
 
-1. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+**Tail numbers (N-numbers like N36471):** not currently supported — OpenSky
+live states carry no registration field, and per project direction, searching
+by flight number covers the use case. The `resolve_tailnum()` method in
+`flight_tracker.py` is a documented seam if that ever changes; research notes
+live in the project's issue tracker.
 
-2. **Set up environment variables:**
-   ```bash
-   cp .env.example .env
-   # Edit .env with your configuration
-   ```
+## Quick start
 
-3. **Run the application:**
-   ```bash
-   python app.py
-   ```
-   
-   The dashboard will be available at http://localhost:5000
+### Docker (recommended)
 
-## Features
+```bash
+docker compose up flighttracker
+```
 
-- **Flight Tracking**: Real-time position data from OpenSky API (tailnum-based)
-- **Interactive Map**: Leaflet.js map showing United flight positions across US
-- **Manual Input**: Add any United flight for tracking via web interface by tailnumber
-- **OpenSky Integration**: Uses tailnum format (e.g., "UA-1234" for United flights)
+The dashboard is at http://localhost:5000. Code changes on the host are
+picked up with `docker compose restart flighttracker` (the repo is
+volume-mounted into the container).
+
+### Bare Python
+
+Requires Python 3.12+.
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env   # optional; sane defaults work without it
+python app.py
+```
+
+The dashboard is at http://127.0.0.1:5000.
 
 ## Configuration
 
-Copy `.env.example` to `.env` and update the Raspberry Pi configuration if deploying:
+Environment variables (optionally via `.env`):
+
+| Variable          | Default                  | Purpose                                    |
+|-------------------|--------------------------|---------------------------------------------|
+| `FLASK_HOST`     | `127.0.0.1`             | `0.0.0.0` only when LAN access is wanted    |
+| `FLASK_PORT`     | `5000`                   | HTTP port                                    |
+| `DEBUG`           | `False`                  | Flask debug mode (off in production)         |
+| `SECRET_KEY`      | dev placeholder           | Change for anything non-local                  |
+| `OPENSKY_API_KEY` | *(empty)*               | Reserved for a future authenticated tier      |
+
+## HTTP API
+
+- `GET /api/flight/<identifier>` — track one aircraft by flight number or
+  callsign; returns matching live states (404 when nothing is airborne)
+- `GET /api/flights?airline=united` — all live aircraft for an airline
+  (accepts airline names like `united` or raw callsign prefixes like `UAL`)
+- `GET /track/<identifier>` — shareable deep link onto the dashboard
+- `GET /?track=UA1234,UAL5678` — comma-separated seeds for the sidebar list
+  (tracked flights persist in browser localStorage)
+
+## Quality gates
+
+Everything runs in the Docker test image — no local tooling needed:
+
 ```bash
-cp .env.example .env
-# Edit .env with your Pi's IP address if deploying to Raspberry Pi
+docker compose run --rm lint    # ruff check + ruff format --check + mypy (strict)
+docker compose run --rm test    # pytest
 ```
 
-## Project Structure
+## Project structure
 
 ```
-project/
-├── app.py                  # Main Flask application with OpenSky routes
-├── config.py               # Configuration and credentials
-├── flight_tracker.py       # OpenSky API client (tailnum-based tracking)
-├── dashboard/              # Frontend files
-├── templates/             # HTML templates
-├── scripts/               # Utility scripts
-├── test_data/             # Test data files
-├── tests/                 # Test files
-├── .env                   # Environment variables (DO NOT COMMIT)
-├── .gitignore            # Git ignore rules
-└── README.md              # This file
+├── app.py                  # Flask app: dashboard page + JSON API
+├── config.py               # Environment-driven configuration
+├── flight_tracker.py       # OpenSky client (states cache, identifier matching)
+├── static/
+│   ├── css/style.css       # Dashboard styling
+│   └── js/tracking.js      # Dashboard logic (map, sidebar, polling)
+├── templates/index.html    # Single-page dashboard shell
+├── scripts/                # Utility scripts (demo launcher, client demo)
+├── tests/                  # pytest suite (30 tests)
+├── Dockerfile              # python:3.12-slim + ruff/mypy/pytest
+└── docker-compose.yml      # flighttracker app + lint/test helpers
 ```
 
-## GitHub Connectivity
+## Roadmap / ideas
 
-### Branch Management
-- Main branch: Production code
-- Feature branches: `feature/<name>` for new features
-- Bug fixes: `fix/<issue-number>/<description>`
+- **Future (scheduled) flights**: OpenSky's anonymous feed only carries
+  aircraft currently airborne, so the sidebar shows live flights only.
+  Scheduled flights would need a different data source (e.g. an aviation
+  scheduling API).
+- **Tail-number lookup**: possible via free public sources (research done —
+  see issue tracker), pending project direction.
+- **Raspberry Pi deployment**: set `FLASK_HOST=0.0.0.0`, run via Docker,
+  optionally add a systemd service.
 
-### Pull Request Process
-1. Create feature branch from main
-2. Make changes and test thoroughly
-3. Submit pull request with clear description
-4. Review and merge to main
+## Security notes
 
-## Deployment
-
-### Raspberry Pi Deployment
-1. Set up SSH access to Pi
-2. Upload code via Git or SCP
-3. Configure systemd service for auto-start
-4. Update `.env` with Pi-specific settings
-
-## Security Notes
-
-- **NEVER commit `.env` file** - contains credentials
-- Use environment variables for sensitive data
-- Keep API keys secure and rotate periodically
+- OpenSky callsigns come from aircraft transponder data and are treated as
+  untrusted input — the frontend builds all data-derived DOM with
+  `createElement` + `textContent`, never raw HTML interpolation.
+- Never commit `.env`; keep `DEBUG=False` outside local development.
 
 ## License
 
-MIT License - See LICENSE file for details.
+MIT License — see [LICENSE](LICENSE) for details.
