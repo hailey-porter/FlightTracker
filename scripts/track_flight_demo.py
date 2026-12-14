@@ -15,9 +15,9 @@ BASE_URL = "http://127.0.0.1:5000"
 
 
 def main() -> int:
-    """Open the live flights page in the default browser."""
-    webbrowser.open(f"{BASE_URL}/flights")
-    print(f"Opened {BASE_URL}/flights (server must already be running)")
+    """Open the dashboard in the default browser."""
+    webbrowser.open(BASE_URL)
+    print(f"Opened {BASE_URL} (server must already be running)")
     return 0
 
 

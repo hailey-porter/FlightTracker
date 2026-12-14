@@ -1,0 +1,203 @@
+/* Flight Tracker — dashboard layout (map + sidebar) */
+
+:root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --text: #1c2733;
+    --muted: #5b6b7b;
+    --accent: #0b6e4f;
+    --border: #dde3e8;
+    --error: #b42318;
+    --trail: #2563eb;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+
+.container-wide {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 1rem 1rem;
+}
+
+header {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+header h1 {
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.brand {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.tagline {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 1rem;
+    align-items: start;
+    padding-top: 1rem;
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+form {
+    display: flex;
+    gap: 0.5rem;
+}
+
+input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.95rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+button {
+    padding: 0.55rem 1rem;
+    font-size: 0.95rem;
+    border: none;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+}
+
+button:hover {
+    filter: brightness(1.1);
+}
+
+.hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.map {
+    height: calc(100vh - 140px);
+    min-height: 420px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.flight-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow-y: auto;
+    max-height: calc(100vh - 260px);
+}
+
+.flight-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.75rem;
+}
+
+.flight-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.flight-card-head strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.remove-btn {
+    background: none;
+    color: var(--muted);
+    font-size: 1.1rem;
+    line-height: 1;
+    padding: 0.1rem 0.35rem;
+}
+
+.remove-btn:hover {
+    color: var(--error);
+    filter: none;
+}
+
+.flight-status {
+    margin: 0.25rem 0 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.flight-status.error {
+    color: var(--error);
+}
+
+.flight-details {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.1rem 0.75rem;
+    margin: 0.35rem 0 0;
+    font-size: 0.85rem;
+}
+
+.flight-details dt {
+    color: var(--muted);
+}
+
+.flight-details dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.plane-marker {
+    font-size: 20px;
+    line-height: 24px;
+    text-align: center;
+    color: var(--accent);
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff;
+}
+
+footer {
+    padding: 0.75rem 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+@media (max-width: 800px) {
+    .dashboard {
+        grid-template-columns: 1fr;
+    }
+
+    .map {
+        height: 55vh;
+        order: -1;
+    }
+
+    .flight-list {
+        max-height: none;
+    }
+}
