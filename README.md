@@ -30,27 +30,63 @@ live in the project's issue tracker.
 
 ## Quick start
 
-### Docker (recommended)
+### Run directly (no Docker required)
+
+Requires Python 3.10+ (Raspberry Pi OS Bookworm ships 3.11 — fine as-is).
+All dependencies are pure Python, so this works on ARM without compilation.
 
 ```bash
-docker compose up flighttracker
-```
-
-The dashboard is at http://localhost:5000. Code changes on the host are
-picked up with `docker compose restart flighttracker` (the repo is
-volume-mounted into the container).
-
-### Bare Python
-
-Requires Python 3.12+.
-
-```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # optional; sane defaults work without it
 python app.py
 ```
 
 The dashboard is at http://127.0.0.1:5000.
+
+### Raspberry Pi — 24/7 kiosk deployment
+
+To run the dashboard permanently on a Pi with an attached screen (auto-start
+on boot, restart on crash, fullscreen browser):
+
+```bash
+git clone https://github.com/hailey-porter/FlightTracker.git
+cd FlightTracker
+bash deploy/setup_pi.sh
+```
+
+The script installs the venv and dependencies, sets up a **systemd service**
+(`flighttracker.service` — starts on boot, restarts on failure), and configures
+**Chromium kiosk mode** (autologin + fullscreen dashboard on the attached
+screen). Reboot to verify. Useful commands afterwards:
+
+```bash
+systemctl status flighttracker      # service health
+journalctl -u flighttracker -f      # live app logs
+```
+
+Notes:
+- The service binds `127.0.0.1` (screen-local). To also view the dashboard
+  from other devices on the LAN, set `FLASK_HOST=0.0.0.0` in
+  `/etc/systemd/system/flighttracker.service` and `sudo systemctl restart flighttracker`.
+- The app needs internet access for live OpenSky data; if the API is
+  unreachable the dashboard keeps polling and recovers automatically.
+
+### Docker (optional — dev/CI only)
+
+Docker is **not required** to run FlightTracker; it's optional tooling for
+development and the quality gates.
+
+```bash
+docker compose up flighttracker          # run the app in a container
+docker compose run --rm lint             # quality gates
+docker compose run --rm test
+```
+
+The dashboard is at http://localhost:5000. Code changes on the host are
+picked up with `docker compose restart flighttracker` (the repo is
+volume-mounted into the container).
 
 ## Configuration
 
@@ -74,7 +110,7 @@ Environment variables (optionally via `.env`):
 - `GET /?track=UA1234,UAL5678` — comma-separated seeds for the sidebar list
   (tracked flights persist in browser localStorage)
 
-## Quality gates
+## Quality gates (optional Docker tooling)
 
 Everything runs in the Docker test image — no local tooling needed:
 
@@ -93,6 +129,7 @@ docker compose run --rm test    # pytest
 │   ├── css/style.css       # Dashboard styling
 │   └── js/tracking.js      # Dashboard logic (map, sidebar, polling)
 ├── templates/index.html    # Single-page dashboard shell
+├── deploy/                 # Raspberry Pi deployment (systemd unit + setup script)
 ├── scripts/                # Utility scripts (demo launcher, client demo)
 ├── tests/                  # pytest suite (30 tests)
 ├── Dockerfile              # python:3.12-slim + ruff/mypy/pytest
@@ -107,8 +144,6 @@ docker compose run --rm test    # pytest
   scheduling API).
 - **Tail-number lookup**: possible via free public sources (research done —
   see issue tracker), pending project direction.
-- **Raspberry Pi deployment**: set `FLASK_HOST=0.0.0.0`, run via Docker,
-  optionally add a systemd service.
 
 ## Security notes
 

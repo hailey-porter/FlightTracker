@@ -1,0 +1,4 @@
+# Shell scripts and systemd units execute on Linux — never let git
+# convert them to CRLF, even on Windows checkouts.
+*.sh text eol=lf
+*.service text eol=lf
