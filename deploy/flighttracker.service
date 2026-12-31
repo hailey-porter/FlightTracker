@@ -1,0 +1,22 @@
+[Unit]
+Description=FlightTracker dashboard (live flight tracking)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__PROJECT_DIR__
+# 127.0.0.1 keeps the dashboard local-only (screen attached to this Pi).
+# Change to 0.0.0.0 to also serve other devices on the LAN.
+Environment=FLASK_HOST=127.0.0.1
+Environment=FLASK_PORT=5000
+Environment=DEBUG=False
+ExecStart=__PROJECT_DIR__/.venv/bin/python app.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
